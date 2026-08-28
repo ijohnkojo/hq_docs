@@ -19,6 +19,7 @@ How the pieces work and talk to each other.
 | [Worker internals](architecture/worker.md) | Pull loop, one-subprocess-per-task via `exe.py`, stderr IPC contract, managed teardown |
 | [Results](architecture/results.md) | Shared-filesystem result transport: `HQ_RESULT_DIR`, `resultPath` pointer, `gather` semantics |
 | [CoffeaHQExecutor](architecture/coffea-executor.md) | Running `coffea.processor.Runner` on hq: `pickle_modules`, sizing guidance |
+| [HistServ](architecture/histserv.md) | Optional remote histogram transport: workers fill a gRPC hist server, client snapshots |
 
 ## Architecture Decision Records
 
@@ -56,4 +57,6 @@ Runnable examples in the hq repository:
 | `scripts/testrun.sh` | One-command end-to-end smoke over HTTPS |
 | `example/coffea_hq_runner_smoke.py` | Smallest real coffea `Runner` job on hq |
 | `example/agc_hq_vs_futures.py` | AGC subset: hq vs FuturesExecutor, histogram equality check |
-| `example/ttbar_analysis_pipeline.ipynb` | Full AGC ttbar notebook wired for hq (`USE_HQ=True`) |
+| `example/histserv_hq_smoke.py` | Ship a histserv `RemoteHist` through an hq task |
+| `example/agc_histserv_vs_futures.py` | AGC subset: hq+histserv vs FuturesExecutor, histogram equality check |
+| `example/ttbar_analysis_pipeline.ipynb` | Full AGC ttbar notebook wired for hq (`USE_HQ=True`, optional `USE_HISTSERV`) |

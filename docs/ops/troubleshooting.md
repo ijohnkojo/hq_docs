@@ -122,6 +122,20 @@ to the subprocess `PYTHONPATH` — so running workers **from a repo checkout**
 just works. For workers launched elsewhere, install `hq` into the env or set
 `PYTHONPATH=<repo>/src` explicitly.
 
+## Histserv fills fail (UNAVAILABLE / connection refused)
+
+**Symptom.** Processing tasks error with a gRPC `UNAVAILABLE` / connection
+refused against `localhost:50051` (or whatever `HISTSERV_ADDRESS` is).
+
+**Cause.** Histserv is not running, or workers cannot reach it on the
+network. The pickle only ships a `RemoteHist` handle — the gRPC server must
+be up, and `histserv` must be installed in the worker env.
+
+**Fix.** Start `histserv --port 50051` on a host workers can reach; keep it
+on the same trusted segment as Redis (the channel is not TLS). Install
+`histserv` in the analysis env (`pip install 'hq[histserv]'`). See
+[histserv.md](../architecture/histserv.md).
+
 ## Debugging one task by hand
 
 Grab any payload (re-create it or capture the temp file) and run:
@@ -140,3 +154,4 @@ ideal for reproducing unpickle and environment problems
 - [Deployment guide](deployment.md) — healthy-state reference
 - [Worker internals](../architecture/worker.md) — the mechanics behind these failures
 - [Results](../architecture/results.md) — shared-FS requirement
+- [HistServ](../architecture/histserv.md) — optional remote histogram transport

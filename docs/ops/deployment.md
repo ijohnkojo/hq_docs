@@ -82,6 +82,19 @@ Set this for **both** the client process and every worker
 ([ADR 0004](../adr/0004-results-on-shared-fs.md)). Prune old queue
 subdirectories periodically — nothing cleans them automatically.
 
+### 4b. Histserv (optional)
+
+Only needed when using the remote histogram transport
+([histserv.md](../architecture/histserv.md)):
+
+```shell
+histserv --port 50051
+```
+
+Keep it on the same trusted network as Redis — the gRPC channel is not TLS.
+Workers need `histserv` installed in the same env as the client
+(`pip install histserv` or `pip install 'hq[histserv]'`).
+
 ### 5. Workers
 
 **Managed (single machine, simplest).** Let the executor spawn and kill them:

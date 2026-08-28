@@ -60,7 +60,8 @@ flowchart LR
 Task **status** flows through the server; task **results** flow through a
 shared filesystem (`HQ_RESULT_DIR`) so large blobs never sit in Redis or on the
 HTTP wire. See [results.md](results.md) and
-[ADR 0004](../adr/0004-results-on-shared-fs.md).
+[ADR 0004](../adr/0004-results-on-shared-fs.md). Histogram payloads can
+optionally go to [histserv](histserv.md) instead.
 
 ## Redis key model
 
@@ -105,10 +106,12 @@ HTCondor) and both sides must agree on the name.
 | Worker | `HQWorker` (`src/hq/worker/worker.py`) | fetch + heartbeat loops, task subprocesses |
 | Orchestration | `HQExecutor` (`src/hq/executor.py`) | one `with` block: queue name, local workers, `wait`, `wait_and_gather` |
 | coffea | `CoffeaHQExecutor` (`src/hq/coffea.py`) | plugs into `coffea.processor.Runner` (see [coffea-executor.md](coffea-executor.md)) |
+| histserv | helpers in `src/hq/histserv.py` | optional remote histogram fills (see [histserv.md](histserv.md)) |
 
 ## Related
 
 - [Task lifecycle](task-lifecycle.md) — states, sequence diagram, fault recovery
 - [Worker internals](worker.md) — pull loop, subprocess execution, IPC
 - [Results](results.md) — shared-FS result transport
+- [HistServ](histserv.md) — optional remote histogram transport
 - [Deployment guide](../ops/deployment.md) — standing all of this up

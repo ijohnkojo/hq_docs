@@ -94,8 +94,11 @@ on par with coffea's local `FuturesExecutor` on the AGC ttbar analysis.
 
 - `example/agc_hq_vs_futures.py` —
   AGC ttbar subset, Futures vs hq, asserts histograms match
+- `example/agc_histserv_vs_futures.py` —
+  same subset, Futures vs hq+histserv
 - `example/ttbar_analysis_pipeline.ipynb` —
-  full AGC notebook wired for hq (`USE_HQ=True`)
+  full AGC notebook wired for hq (`USE_HQ=True`); `USE_HISTSERV` streams
+  fills to histserv when on
 - `example/ttbar_analysis_pipeline_futures.ipynb` —
   the FuturesExecutor reference copy
 - `example/coffea_hq_runner_smoke.py` —
@@ -105,5 +108,6 @@ on par with coffea's local `FuturesExecutor` on the AGC ttbar analysis.
 
 - [Worker internals](worker.md) — why fresh interpreters need shipped code
 - [Results](results.md) — how accumulators come back
+- [HistServ](histserv.md) — optional remote histogram transport (workers fill, client snapshots)
 - [ADR 0005](../adr/0005-cloudpickle-by-value.md)
 - [Troubleshooting](../ops/troubleshooting.md) — instant-error tasks and friends
