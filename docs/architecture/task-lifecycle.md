@@ -9,7 +9,7 @@ stateDiagram-v2
   [*] --> queued : POST /tasks
   queued --> running : worker fetch (RPOP + claim)
   running --> success : exe.py returned a value
-  running --> error : exe.py raised
+  running --> error : exe.py raised or crashed
   running --> lost : worker heartbeat timed out
   success --> [*]
   error --> [*]
@@ -105,6 +105,11 @@ The server runs a periodic sweep
 3. The stale heartbeat entry is deleted so the same timeout is not handled
    twice.
 
+This path is for a **worker** that died. A **task** that crashes (segfault, OOM
+kill) leaves its worker running, so the worker reports it as `error` with
+`errorType: "TaskCrashed"` right away, without waiting for the sweep
+([ADR 0009](../adr/0009-crashed-task-is-an-error.md)).
+
 `lost` is terminal: `wait()` stops blocking on it and `gather()` raises
 `RuntimeError: Task N: lost`. There is no automatic retry — resubmission is the
 client's decision.
@@ -122,3 +127,4 @@ value**. Results travel over the shared filesystem — see
 - [Worker internals](worker.md) — what happens between fetch and status POST
 - [Results](results.md) — `resultPath` and `gather()`
 - [ADR 0004](../adr/0004-results-on-shared-fs.md) — why results bypass Redis
+- [ADR 0009](../adr/0009-crashed-task-is-an-error.md) — crashed task vs. dead worker

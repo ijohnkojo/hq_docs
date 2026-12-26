@@ -14,6 +14,12 @@ A worker is identified as `{hostname}-{pid}` (or an explicit `worker_id`).
 | `heartbeat` | `GET /status/{workerId}` every 1 s — the server records last-seen time |
 | `process` | fetch tasks → execute each in a subprocess → report status |
 
+The two live and die together: if either child exits, `run()` stops the other
+and the worker exits with an error. Otherwise a worker whose process loop died
+would keep heartbeating, and the server would never mark its tasks `lost`
+([ADR 0009](../adr/0009-crashed-task-is-an-error.md)). A failed heartbeat
+request does not count as an exit; it is logged and retried a second later.
+
 Because the worker itself spawns children, the worker process **must be
 non-daemon** — Python forbids daemonic processes from creating children.
 Cleanup is handled with process groups instead (see Teardown below).
@@ -31,7 +37,10 @@ flowchart TD
   Tmp --> Spawn["Popen(sys.executable, exe.py, taskId, payloadPath)"]
   Spawn --> Wait["communicate(): collect stderr"]
   Wait --> Parse["parse LAST stderr line as IPC JSON"]
-  Parse --> Result{success with taskResult?}
+  Parse --> Valid{valid IPC line?}
+  Valid -->|"no, exe.py died"| Crash["status = error, errorType = TaskCrashed"]
+  Crash --> Post
+  Valid -->|"yes"| Result{success with taskResult?}
   Result -->|"yes"| WriteFS["write result to HQ_RESULT_DIR/{queue}/{id}.pkl, set resultPath"]
   Result -->|"no"| Post
   WriteFS --> Post["POST /tasks/status/{taskId} (no result blob)"]
@@ -111,8 +120,15 @@ The IPC JSON contains:
 | Field | Content |
 |-------|---------|
 | `taskStatus` | `"success"` or `"error"` |
-| `taskInfo` | `runtime` (excludes deserialization), `peakRSS`; on error also `errorType`, `errorMessage` |
+| `taskInfo` | `runtime` (excludes deserialization), `peakRSS`; on error also `errorType`, `errorMessage`; on a crash also `exitCode`, and no `peakRSS` |
 | `taskResult` | base64 cloudpickle of the return value (success only) |
+
+If the last line is not such an object, `exe.py` died before it could report: a
+segfault, an OOM kill, `os._exit`, or a payload that failed to unpickle. The
+worker then writes the status itself, as an `error` with
+`errorType: "TaskCrashed"`. The message names the signal or exit code and ends
+with the last 2000 characters of stderr
+([ADR 0009](../adr/0009-crashed-task-is-an-error.md)).
 
 stdout is reserved for human-readable logs; `exe.py` never prints the result
 value itself (coffea accumulators are huge).
@@ -141,5 +157,5 @@ the pull-queue philosophy is unchanged.
 
 - [Task lifecycle](task-lifecycle.md) — states and fault recovery
 - [Results](results.md) — where `taskResult` ends up
-- [ADR 0006](../adr/0006-subprocess-per-task.md), [ADR 0007](../adr/0007-stderr-last-line-ipc.md), [ADR 0008](../adr/0008-managed-worker-teardown.md)
+- [ADR 0006](../adr/0006-subprocess-per-task.md), [ADR 0007](../adr/0007-stderr-last-line-ipc.md), [ADR 0008](../adr/0008-managed-worker-teardown.md), [ADR 0009](../adr/0009-crashed-task-is-an-error.md)
 - [Troubleshooting](../ops/troubleshooting.md)

@@ -36,6 +36,7 @@ gets a new ADR that supersedes the old one, never an edit.
 | [0006](adr/0006-subprocess-per-task.md) | One subprocess per task via `exe.py` |
 | [0007](adr/0007-stderr-last-line-ipc.md) | stderr last-line JSON IPC |
 | [0008](adr/0008-managed-worker-teardown.md) | Managed-worker lifecycle via process groups |
+| [0009](adr/0009-crashed-task-is-an-error.md) | A crashed task is an `error`, a broken worker stops |
 
 ## Operations
 

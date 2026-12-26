@@ -2,7 +2,7 @@
 
 Common failure modes, as symptom → cause → fix.
 
-*Last verified: 2026-08 (Python 3.12 / coffea_env, Bun 1.3.x, coffea 2025.x).*
+*Last verified: 2026-08; crash entries 2026-12 (Python 3.12 / coffea_env, Bun 1.3.x, coffea 2025.x).*
 
 ## Tasks fail instantly with ModuleNotFoundError
 
@@ -23,6 +23,30 @@ real work starts — hence the sub-millisecond runtime.
 `cloudpickle.register_pickle_by_value(mod)` before submitting. See
 [ADR 0005](../adr/0005-cloudpickle-by-value.md).
 
+## Task fails with TaskCrashed
+
+**Symptom.** One task finishes `error` while the others carry on. `gather`
+raises:
+
+```text
+RuntimeError: Task 7: TaskCrashed: task process killed by SIGKILL (possibly out of memory) before reporting a result
+```
+
+**Cause.** The task's subprocess died before it could report. The message says
+how:
+
+- `killed by SIGKILL`: usually the kernel's OOM killer (`dmesg | grep -i oom`),
+  or a batch system enforcing its memory limit.
+- `killed by SIGSEGV` / `SIGABRT`: a crash in native code (a C++ extension, a
+  mismatched binary package).
+- `exited with code N`: something called `os._exit`, or the payload could not
+  be unpickled. The traceback is in the message.
+
+**Fix.** Out of memory: smaller chunks, or fewer workers per machine. Otherwise
+[run the task by hand](#debugging-one-task-by-hand) to reproduce it outside the
+queue. The worker is fine and keeps pulling. See
+[ADR 0009](../adr/0009-crashed-task-is-an-error.md).
+
 ## Client hangs in wait() although the worker printed success
 
 **Symptom.** Worker stdout shows `Task N finished with 'success'` but the
@@ -31,10 +55,12 @@ client polls forever.
 **Cause.** The worker crashed (or was killed) between running the task and
 POSTing the status, so the server never learned the outcome.
 
-**Fix.** Check the worker process is alive and its logs for
-`stderr IPC is not JSON` / `produced no stderr IPC`. If the worker died, the
-server will mark the task `lost` after `HQ_WORKER_TIMEOUT` and `wait()` will
-return.
+**Fix.** Check the worker's log for `stopped because of its service(s)` and the
+traceback above it. The server marks the task `lost` after `HQ_WORKER_TIMEOUT`
+and `wait()` returns, unless other tasks are still `queued` and no worker is
+left to take them: start another worker on that queue. If the worker is still
+alive and heartbeating, it predates
+[ADR 0009](../adr/0009-crashed-task-is-an-error.md); update hq.
 
 ## gather() fails: missing result file or "success but no resultPath"
 
